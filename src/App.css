@@ -1,0 +1,116 @@
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+// We have removed the Chart.js imports since we are removing the chart
+import './App.css';
+
+// --- API URLs ---
+// Using 127.0.0.1 to be safe
+const QUOTES_API_URL = 'http://127.0.0.1:5678/webhook/4f68a6be-cd51-402d-ae5f-9fdb50854fab';
+const LOGS_API_URL = 'http://127.0.0.1:5678/webhook/312be6aa-20df-42b9-b5cb-7ba55582379d';
+
+function App() {
+  const [quotes, setQuotes] = useState([]);
+  const [logs, setLogs] = useState([]);
+  // We no longer need the 'apiChartData' state
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        // We now fetch our two n8n APIs in parallel
+        const [quotesResponse, logsResponse] = await Promise.all([
+          axios.get(QUOTES_API_URL),
+          axios.get(LOGS_API_URL)
+        ]);
+        
+        // --- Set State ---
+        setQuotes(quotesResponse.data);
+        setLogs(logsResponse.data);
+
+      } catch (err) {
+        console.error("Error fetching data:", err);
+        // The error will now likely be a "Network Error"
+        setError(`Failed to fetch local data: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return <div className="loading-container">Loading data...</div>;
+  }
+  
+  if (error) {
+    return <div className="error-container">{error}</div>;
+  }
+
+  return (
+    <div className="dashboard-container">
+      <h1 className="main-title">My n8n Orchestrator Dashboard</h1>
+
+      {/* --- 1. Visualization (REMOVED) --- */}
+      <div className="card">
+        <h2 className="card-title">Public API Chart (Removed)</h2>
+        <p>This chart was removed because your computer has a DNS error (ERR_NAME_NOT_RESOLVED) and cannot connect to public APIs.</p>
+        <p>Once your DNS issue is fixed, we can add this back!</p>
+      </div>
+
+
+      {/* --- 2. Table for Quotes --- */}
+      <div className="card table-card">
+        <h2 className="card-title">Latest Processed Quotes</h2>
+        <div className="table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Report String</th>
+                <th>Processed At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {quotes.map((quote, index) => (
+                <tr key={index}>
+                  <td>{quote.report_string}</td>
+                  <td>{new Date(quote.processed_at).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* --- 3. Table for Logs (The Log Table) --- */}
+      <div className="card table-card">
+        <h2 className="card-title">Audit Logs</h2>
+        <div className="table-wrapper">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Workflow</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log, index) => (
+                <tr key={index}>
+                  <td>{new Date(log.timestamp).toLocaleString()}</td>
+                  <td>{log.workflow}</td>
+                  <td>{log.message}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default App;
+
